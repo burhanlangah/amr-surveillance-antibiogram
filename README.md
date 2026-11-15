@@ -21,11 +21,11 @@ AMR aims to:
 
 - Bring laboratory test results from multiple facilities into one centralized platform.
 - Make resistance patterns searchable and comparable across bacterial species, antibiotics, facilities, regions, and time periods.
-- Record and trace documented parent-child relationships between bacterial strains.
+- Record and trace documented parent child relationships between bacterial strains.
 - Flag antibiotic prescriptions that conflict with recorded laboratory resistance results.
-- Raise rule-based alerts when reported resistance in a region meets defined surveillance thresholds.
+- Raise rule based alerts when reported resistance in a region meets defined surveillance thresholds.
 
-The system operates strictly on data entered by authorized users. It supports human decision-making and does not diagnose patients, prescribe medications, or confirm epidemiological outbreaks. The system is operated through SQL queries and scripts; no graphical interface is provided.
+The system operates strictly on data entered by authorized users. It supports human decision making and does not diagnose patients, prescribe medications, or confirm epidemiological outbreaks. The system is operated through SQL queries and scripts; no graphical interface is provided.
 
 ---
 
@@ -39,7 +39,7 @@ However, managing this information can become difficult when:
 - Antimicrobial resistance trends over time are difficult to track.
 - Healthcare facilities cannot easily compare their reported resistance patterns with other facilities.
 - Unusual regional increases in resistance can go unnoticed until they escalate.
-- Antibiotic prescriptions are not systematically cross-checked against available susceptibility test results.
+- Antibiotic prescriptions are not systematically cross checked against available susceptibility test results.
 - Documented connections between bacterial strains reported across different facilities are difficult to trace.
 
 The absence of an organized surveillance platform can make it difficult to recognize emerging resistance patterns and respond to potential public health threats.
@@ -76,7 +76,7 @@ The AMR Surveillance System aims to address these challenges by providing a cent
 
 ### 4.3 Strain Lineage Tracking
 - Allow surveillance administrators to record that one bacterial strain is the documented parent of another.
-- Enforce a single-parent model where each strain has at most one documented parent.
+- Enforce a single parent model where each strain has at most one documented parent.
 - Display a strain's immediate parent, its direct child strains, its full recorded ancestry, and all descendant strains.
 - Show the facilities and registration dates associated with each strain in a lineage chain.
 - Reject lineage links that connect a strain to itself or connect strains belonging to different bacterial species.
@@ -99,7 +99,7 @@ The AMR Surveillance System aims to address these challenges by providing a cent
 > **Limitation:** The system does not recommend treatments or alternative antibiotics and does not replace clinical judgment.
 
 ### 4.6 Automated Outbreak Alerts
-- **Alert Rule:** Automatically generate an alert when **5 or more Resistant (`R`) cases** for the same bacterial species and antibiotic are reported by **at least 2 different facilities** within the **same district** over a **30-day period**.
+- **Alert Rule:** Automatically generate an alert when **5 or more Resistant (`R`) cases** for the same bacterial species and antibiotic are reported by **at least 2 different facilities** within the **same district** over a **30 day period**.
 - Cases are counted as distinct samples. The 30-day period is measured by test date, and a result is assigned to the district of the laboratory that performed the test.
 - Record the affected species, antibiotic, district, matching case count, reporting period, generation date, and alert status on each alert.
 - While an **`Open`** alert exists, further matching results do not create a new alert or change its case count.
@@ -112,7 +112,7 @@ Users can filter surveillance records by species, antibiotic, result, facility, 
 
 1. Resistance rate by bacterial species and antibiotic for a chosen period.
 2. Resistance counts and rates by district for a chosen antibiotic.
-3. Facility-level resistance summary.
+3. Facility level resistance summary.
 4. Full ancestry and descendant lineage view for a chosen strain.
 5. List of flagged prescriptions and their review status.
 6. List of outbreak alerts filtered by status and region.
@@ -143,19 +143,19 @@ Users can filter surveillance records by species, antibiotic, result, facility, 
 ### Included in Scope
 - Registration, validation, and retrieval of laboratory susceptibility test results
 - Resistance search, rate calculation, period comparison, and antibiotic ranking
-- Single-parent bacterial strain lineage recording and ancestry/descendant exploration
-- Four-tier geographical facility hierarchy with consistent roll-up summaries
+- Single parent bacterial strain lineage recording and ancestry/descendant exploration
+- Four tier geographical facility hierarchy with consistent roll up summaries
 - Automated prescription conflict flagging and review tracking
-- Rule-based regional outbreak alerts with deduplication while open
-- Multi-criteria filtering and the six summary reports listed in Section 4.7
+- Rule based regional outbreak alerts with deduplication while open
+- Multi criteria filtering and the six summary reports listed in Section 4.7
 
 ### Excluded from Scope (What the System Will NOT Do)
 - Direct integration with live Hospital Information Systems (HIS) or automated lab machines
 - Storage or processing of real patient medical records or personally identifiable patient data
 - DNA/genetic sequencing or automated biological similarity detection
-- Machine learning or AI-based outbreak forecasting
+- Machine learning or AI based outbreak forecasting
 - Clinical diagnosis, treatment recommendations, or alternative antibiotic suggestions
-- Multi-parent strain lineage graphs or dynamic runtime threshold configuration
+- Multi parent strain lineage graphs or dynamic runtime threshold configuration
 - Independent verification of the physical authenticity of laboratory results
 - Web, desktop, or mobile graphical user interfaces, or integration with external government health networks
 
@@ -167,7 +167,7 @@ Users can filter surveillance records by species, antibiotic, result, facility, 
 2. **Documented Lineage Only:** Strain lineage reflects manually documented relationships rather than confirmed genetic evolution.
 3. **Fixed Rule Alerts:** Outbreak alerts rely strictly on predefined count, facility, and time rules and cannot confirm an actual outbreak.
 4. **Limited Clinical Context:** Prescription warnings evaluate recorded susceptibility results (`R`) only and do not account for patient allergies, age, or dosage.
-5. **Decision-Support Role:** The system assists—but does not replace—laboratory specialists, doctors, or public health authorities.
+5. **Decision-Support Role:** The system assists but does not replacelaboratory specialists, doctors, or public health authorities.
 6. **Simulated Data:** All testing and demonstration will use realistic simulated surveillance data.
 
 ---
@@ -179,7 +179,7 @@ The project will be considered successful when, using simulated demonstration da
 1. Valid susceptibility tests are saved and accurately retrieved.
 2. Every invalid and duplicate test case described in Scenario 7 is rejected.
 3. Searches and filters by species, antibiotic, facility, region, and date range return accurate results.
-4. Parent, child, full ancestry, and descendant views display accurately for a linked strain, and invalid lineage links (self-links and cross-species links) are rejected.
+4. Parent, child, full ancestry, and descendant views display accurately for a linked strain, and invalid lineage links (self links and cross species links) are rejected.
 5. Facility, district, province, and country resistance totals roll up with zero discrepancy.
 6. Conflicting prescriptions are automatically flagged and require review with a note, while non-conflicting prescriptions are saved as `Normal`.
 7. A cluster meeting all threshold conditions generates one `Open` alert without duplicates or count drift while open, while clusters below the threshold generate none.
