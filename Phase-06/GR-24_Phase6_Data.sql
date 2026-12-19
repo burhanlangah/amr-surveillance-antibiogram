@@ -2,8 +2,9 @@
 -- AMR Surveillance System - Phase 6: Realistic Sample Data (PostgreSQL)
 -- Group: GR-24 | Members: Fatima Anwaar (BCSF25M049), Burhan Langah (BCSF25M050)
 -- Row Counts:
---   - Core lookup & transactional tables (FACILITY, APP_USER, STRAIN, SAMPLE, PRESCRIPTION): 30-120 rows
---   - Largest table (SUSCEPTIBILITY_TEST): 600 rows
+--   - Core lookup & transactional tables (FACILITY, APP_USER, STRAIN, SAMPLE, PRESCRIPTION): 30-131 rows
+--   - Largest table (SUSCEPTIBILITY_TEST): 611 rows
+--   - Outbreak alerts: 2 verified rule-compliant alerts (BR-10) with strict alert_case links
 -- ============================================================================
 
 BEGIN;
@@ -176,7 +177,6 @@ SELECT
     ((s.sample_id + sub.slot) % 24) + 1 AS tested_by,
     s.collection_date + (sub.slot % 4) AS test_date,
     CASE
-        -- Create a dense cluster of Resistant ('R') results for species 1 & antibiotic 2 in district 1
         WHEN s.facility_id IN (1, 16, 31)
              AND (((s.sample_id - 1) % 12) + 1) = 1
              AND ((((s.sample_id * 3) + sub.slot - 1) % 15) + 1) = 2 THEN 'R'
@@ -223,7 +223,64 @@ FROM susceptibility_test st
 JOIN sample s ON s.sample_id = st.sample_id
 WHERE st.test_id <= 50;
 
--- 12. OUTBREAK_ALERT (6 rows)
+-- ============================================================================
+-- 12. REAL OUTBREAK CLUSTERS, OUTBREAK_ALERT & STRICT ALERT_CASE (BR-10)
+-- Every linked test strictly matches species_id, antibiotic_id, district_id,
+-- test_date within the 30-day window, and result = 'R'.
+-- ============================================================================
+
+-- Cluster A (Lahore, district_id = 1): 6 distinct samples, 3 facilities (1, 16, 31)
+-- Species 1 (Escherichia coli) + Antibiotic 2 (Ciprofloxacin) | 2026-08-01 to 2026-08-30
+INSERT INTO sample (sample_code, sample_type, collection_date, facility_id) VALUES
+    ('SMP-ALT1-001', 'Urine', DATE '2026-08-04', 1),
+    ('SMP-ALT1-002', 'Blood', DATE '2026-08-09', 16),
+    ('SMP-ALT1-003', 'Urine', DATE '2026-08-12', 31),
+    ('SMP-ALT1-004', 'Wound Swab', DATE '2026-08-17', 1),
+    ('SMP-ALT1-005', 'Sputum', DATE '2026-08-21', 16),
+    ('SMP-ALT1-006', 'Urine', DATE '2026-08-25', 31);
+
+INSERT INTO susceptibility_test (
+    sample_id, species_id, strain_id, antibiotic_id,
+    lab_facility_id, tested_by, test_date, result
+)
+SELECT
+    s.sample_id,
+    1,
+    1,
+    2,
+    s.facility_id,
+    1,
+    s.collection_date + 1,
+    'R'
+FROM sample s
+WHERE s.sample_code LIKE 'SMP-ALT1-%';
+
+-- Cluster B (Rawalpindi, district_id = 2): 5 distinct samples, 2 facilities (2, 17)
+-- Species 2 (Klebsiella pneumoniae) + Antibiotic 3 (Ceftriaxone) | 2026-08-05 to 2026-09-03
+INSERT INTO sample (sample_code, sample_type, collection_date, facility_id) VALUES
+    ('SMP-ALT2-001', 'Sputum', DATE '2026-08-07', 2),
+    ('SMP-ALT2-002', 'Blood', DATE '2026-08-11', 17),
+    ('SMP-ALT2-003', 'Urine', DATE '2026-08-16', 2),
+    ('SMP-ALT2-004', 'Sputum', DATE '2026-08-22', 17),
+    ('SMP-ALT2-005', 'Wound Swab', DATE '2026-08-28', 2);
+
+INSERT INTO susceptibility_test (
+    sample_id, species_id, strain_id, antibiotic_id,
+    lab_facility_id, tested_by, test_date, result
+)
+SELECT
+    s.sample_id,
+    2,
+    2,
+    3,
+    s.facility_id,
+    2,
+    s.collection_date + 1,
+    'R'
+FROM sample s
+WHERE s.sample_code LIKE 'SMP-ALT2-%';
+
+-- Insert ONLY the 2 verified outbreak alerts
 INSERT INTO outbreak_alert (
     species_id,
     antibiotic_id,
@@ -234,34 +291,26 @@ INSERT INTO outbreak_alert (
     status
 ) VALUES
     (1, 2, 1, DATE '2026-08-01', DATE '2026-08-30', TIMESTAMP '2026-08-30 14:20:00', 'Open'),
-    (2, 3, 2, DATE '2026-08-05', DATE '2026-09-03', TIMESTAMP '2026-09-03 09:45:00', 'Open'),
-    (3, 5, 5, DATE '2026-08-10', DATE '2026-09-08', TIMESTAMP '2026-09-08 16:10:00', 'Resolved'),
-    (4, 4, 7, DATE '2026-08-15', DATE '2026-09-13', TIMESTAMP '2026-09-13 11:05:00', 'Open'),
-    (5, 11, 10, DATE '2026-09-01', DATE '2026-09-30', TIMESTAMP '2026-09-30 18:30:00', 'Open'),
-    (6, 6, 3, DATE '2026-09-05', DATE '2026-10-04', TIMESTAMP '2026-10-04 10:15:00', 'Dismissed');
+    (2, 3, 2, DATE '2026-08-05', DATE '2026-09-03', TIMESTAMP '2026-09-03 09:45:00', 'Resolved');
 
--- 13. ALERT_CASE (Linking resistant susceptibility tests to outbreak alerts)
+-- 13. ALERT_CASE (Strict rule-compliant JOIN — zero shortcuts, zero mismatches)
 INSERT INTO alert_case (alert_id, test_id)
-SELECT 1, test_id
-FROM susceptibility_test
-WHERE result = 'R'
-LIMIT 8;
-
-INSERT INTO alert_case (alert_id, test_id)
-SELECT 2, test_id
-FROM susceptibility_test
-WHERE result = 'R'
-OFFSET 8 LIMIT 6;
-
-INSERT INTO alert_case (alert_id, test_id)
-SELECT 3, test_id
-FROM susceptibility_test
-WHERE result = 'R'
-OFFSET 14 LIMIT 5;
+SELECT
+    oa.alert_id,
+    st.test_id
+FROM outbreak_alert oa
+JOIN susceptibility_test st
+    ON st.species_id = oa.species_id
+   AND st.antibiotic_id = oa.antibiotic_id
+   AND st.result = 'R'
+   AND st.test_date BETWEEN oa.period_start AND oa.period_end
+JOIN facility f
+    ON f.facility_id = st.lab_facility_id
+   AND f.district_id = oa.district_id;
 
 COMMIT;
 
--- Verification query showing row counts across all 13 tables
+-- Verification 1: row counts across all 13 tables
 SELECT 'country' AS table_name, COUNT(*) AS row_count FROM country
 UNION ALL SELECT 'province', COUNT(*) FROM province
 UNION ALL SELECT 'district', COUNT(*) FROM district
@@ -276,3 +325,15 @@ UNION ALL SELECT 'prescription', COUNT(*) FROM prescription
 UNION ALL SELECT 'outbreak_alert', COUNT(*) FROM outbreak_alert
 UNION ALL SELECT 'alert_case', COUNT(*) FROM alert_case
 ORDER BY row_count DESC;
+
+-- Verification 2: confirm EVERY alert genuinely satisfies BR-10 (>= 5 samples, >= 2 facilities)
+SELECT
+    oa.alert_id,
+    oa.status,
+    COUNT(DISTINCT st.sample_id)       AS distinct_samples,
+    COUNT(DISTINCT st.lab_facility_id) AS distinct_facilities
+FROM outbreak_alert oa
+LEFT JOIN alert_case ac ON ac.alert_id = oa.alert_id
+LEFT JOIN susceptibility_test st ON st.test_id = ac.test_id
+GROUP BY oa.alert_id, oa.status
+ORDER BY oa.alert_id;
