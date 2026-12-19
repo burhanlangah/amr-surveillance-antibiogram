@@ -103,7 +103,7 @@ The AMR Surveillance System aims to address these challenges by providing a cent
 - Cases are counted as distinct samples. The 30-day period is measured by test date, and a result is assigned to the district of the laboratory that performed the test.
 - Record the affected species, antibiotic, district, matching case count, reporting period, generation date, and alert status on each alert.
 - While an **`Open`** alert exists, further matching results do not create a new alert or change its case count.
-- Allow surveillance administrators to update alert statuses across **`Open`**, **`Reviewed`**, and **`Resolved`**.
+- Allow surveillance administrators to update alert statuses across **`Open`**, **`Resolved`**, and **`Dismissed`**.
 
 > **Limitation:** Alerts indicate that defined thresholds were met for investigation; they do not confirm an actual disease outbreak.
 
